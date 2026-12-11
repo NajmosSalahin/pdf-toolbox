@@ -1,0 +1,12 @@
+# downloaded artifacts and build byproducts
+out/
+out_*/
+aux/
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+__pycache__/
+_text.pdf
+_page.png

@@ -27,10 +27,24 @@ jobs:
       - name: Compress
         run: |
           mkdir -p out
+          before=$(stat -c%s "${{ inputs.file }}")
+          # A preset alone does not shrink an already-PNG-compressed image-only PDF,
+          # so downsample the images explicitly as well.
           gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.7 \
-             -dPDFSETTINGS=/${{ inputs.level }} -dNOPAUSE -dQUIET -dBATCH \
+             -dPDFSETTINGS=/${{ inputs.level }} \
+             -dDownsampleColorImages=true -dColorImageResolution=150 \
+             -dDownsampleGrayImages=true -dGrayImageResolution=150 \
+             -dDownsampleMonoImages=true -dMonoImageResolution=300 \
+             -dNOPAUSE -dQUIET -dBATCH \
              -sOutputFile=out/compressed.pdf "${{ inputs.file }}"
-          du -h "${{ inputs.file }}" out/compressed.pdf
+          after=$(stat -c%s out/compressed.pdf)
+          echo "before: $before bytes"
+          echo "after : $after bytes"
+          if [ "$after" -ge "$before" ]; then
+            echo "::warning::Output is not smaller than input"
+          else
+            echo "reduced by $(( (before - after) * 100 / before ))%"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:
