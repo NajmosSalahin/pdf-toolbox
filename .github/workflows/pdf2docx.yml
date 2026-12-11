@@ -1,0 +1,45 @@
+name: PDF to DOCX
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Path to the PDF inside the repo
+        required: true
+        default: in/sample.pdf
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pdf2docx
+        run: pip install pdf2docx
+
+      - name: Convert
+        run: |
+          mkdir -p out
+          python - "${{ inputs.file }}" <<'PY'
+          import sys
+          from pdf2docx import Converter
+          src = sys.argv[1]
+          cv = Converter(src)
+          cv.convert("out/converted.docx")
+          cv.close()
+          print("converted", src)
+          PY
+          ls -l out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docx-out
+          path: out/*.docx
+          if-no-files-found: error

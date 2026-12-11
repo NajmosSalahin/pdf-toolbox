@@ -1,0 +1,39 @@
+name: Compress
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Path to the PDF inside the repo
+        required: true
+        default: in/sample.pdf
+      level:
+        description: Ghostscript preset (screen, ebook, printer, prepress)
+        required: true
+        default: ebook
+
+permissions:
+  contents: read
+
+jobs:
+  compress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ghostscript
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ghostscript
+
+      - name: Compress
+        run: |
+          mkdir -p out
+          gs -sDEVICE=pdfwrite -dCompatibilityLevel=1.7 \
+             -dPDFSETTINGS=/${{ inputs.level }} -dNOPAUSE -dQUIET -dBATCH \
+             -sOutputFile=out/compressed.pdf "${{ inputs.file }}"
+          du -h "${{ inputs.file }}" out/compressed.pdf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compress-out
+          path: out/compressed.pdf
+          if-no-files-found: error

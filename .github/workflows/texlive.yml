@@ -1,0 +1,38 @@
+name: TeX Live build
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Path to the .tex file inside the repo
+        required: true
+        default: in/sample.tex
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq texlive-latex-extra texlive-fonts-recommended \
+            texlive-science latexmk
+
+      - name: Compile
+        run: |
+          mkdir -p out
+          cd "$(dirname "${{ inputs.file }}")"
+          latexmk -pdf -interaction=nonstopmode -halt-on-error \
+            -outdir="$GITHUB_WORKSPACE/out" "$(basename "${{ inputs.file }}")"
+          ls -l "$GITHUB_WORKSPACE/out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tex-out
+          path: out/*.pdf
+          if-no-files-found: error

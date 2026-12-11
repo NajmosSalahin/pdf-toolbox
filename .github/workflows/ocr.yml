@@ -1,0 +1,43 @@
+name: OCR
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Path to the PDF inside the repo
+        required: true
+        default: in/sample.pdf
+
+permissions:
+  contents: read
+
+jobs:
+  ocr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OCR stack
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ocrmypdf ghostscript tesseract-ocr poppler-utils
+
+      - name: Input info
+        run: |
+          tesseract --version | head -1
+          ls -l "${{ inputs.file }}"
+
+      - name: OCR
+        run: |
+          mkdir -p out
+          ocrmypdf --skip-text --optimize 0 -l eng \
+            "${{ inputs.file }}" out/ocr.pdf
+          pdftotext out/ocr.pdf out/ocr.txt
+          echo "--- extracted text ---"
+          cat out/ocr.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ocr-out
+          path: out/
+          if-no-files-found: error
